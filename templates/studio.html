@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+{% include '_app_head.html' %}
+<title>Video Studio | TrustedBiz</title>
+<style>
+.qs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.qs button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--surface);color:var(--text);padding:8px 12px;font-size:13.5px;font-weight:500}
+.qs button:hover{border-color:var(--teal);color:var(--teal)}
+.typebar{width:100%;min-height:150px;font-size:15px;line-height:1.5;resize:vertical}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+@media(max-width:520px){.row2{grid-template-columns:1fr}}
+.len{width:100%;accent-color:var(--teal)}
+.opt{display:flex;gap:8px;align-items:center;margin:6px 0;font-size:14.5px}
+.use{font-family:var(--mono);font-size:14px;margin:16px 0 4px}
+.jobs a{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-top:1px solid var(--line);color:var(--text);text-decoration:none;font-size:14.5px}
+.jobs a:first-child{border-top:0}
+.jobs .p{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+</style>
+</head>
+<body class="app">
+{% include '_app_bar.html' %}
+<main class="shell">
+  <div class="crumbs"><a href="/dashboard">Projects</a><span>›</span><span>Video Studio</span></div>
+  <div class="page-title"><h1 class="ptitle">Video Studio</h1>{{ crest("deliver", size=140, cls="float-crest") }}</div>
+  <p class="desc" style="color:var(--mid);max-width:60ch">Describe the video, pick a length, and make it. You have <b>{{ bal }}</b> seconds of video.</p>
+
+  {% if demo %}
+  <div class="banner warn"><span class="i" style="color:var(--soon)">!</span><div><b>Demo mode.</b> Everything works and your prompts are saved, but no real video is made yet and nothing is charged. The real video engine is being connected.</div></div>
+  {% endif %}
+
+  <section class="panel">
+    <header><h2>Your prompt</h2></header>
+    <div class="sec">
+      <form method="POST" action="/studio/make" id="mk">
+        <div class="qs" id="qs">
+          <button type="button" data-p="A vertical 9:16 product ad for [your product]. Slow camera push-in on the product on a clean table, soft warm light, gentle background blur, realistic motion. No floating objects, no warped hands or faces, no text on screen, no captions, no music.">Product ad</button>
+          <button type="button" data-p="A vertical 9:16 sale promo for [your shop]. The product sits in the center, the camera circles it slowly, bright cheerful lighting, realistic motion. No warped hands or faces, no text on screen, no captions.">Sale promo</button>
+          <button type="button" data-p="A vertical 9:16 grand opening video for [your business] in Uganda. A warm welcoming entrance, people smiling, natural daylight, smooth handheld feel. No warped faces, no text on screen, no captions, no music.">Opening</button>
+          <button type="button" data-p="A vertical 9:16 close-up of fresh [food or drink] being served, steam rising, shallow depth of field, appetizing warm light, realistic motion. No floating objects, no text on screen, no captions.">Food</button>
+        </div>
+        <textarea class="in typebar" name="prompt" id="prompt" maxlength="1500" required placeholder="Type or paste your prompt here. Tap a quick start above, or write it with Daisy or any assistant you like."></textarea>
+        <p class="note">Need help writing it? <a class="link" href="{{ daisy_url }}" target="_blank" rel="noopener">Open Daisy</a>, or paste a prompt from any AI assistant. Good prompts say what is on screen, how the camera moves, the light, and what to avoid.</p>
+
+        <div class="row2">
+          <div>
+            <label for="len"><b>Length:</b> <span id="lenv">10</span> seconds</label>
+            <input class="len" type="range" id="len" name="length" min="{{ min_s }}" max="{{ max_s }}" value="10" step="1">
+          </div>
+          <div>
+            <label><b>Quality</b></label>
+            <label class="opt"><input type="radio" name="resolution" value="480" checked> Draft 480p (cheapest, try this first)</label>
+            <label class="opt"><input type="radio" name="resolution" value="720"> Final 720p (uses 2x seconds)</label>
+          </div>
+        </div>
+        <p class="use" id="use">This video uses 10 seconds</p>
+        <div class="field"><button class="btn solid" type="submit">Make video</button></div>
+      </form>
+    </div>
+  </section>
+
+  <section class="panel">
+    <header><h2>Your videos</h2></header>
+    <div class="sec jobs">
+      {% for j in jobs %}
+      <a href="/studio/job/{{ j.id }}"><span class="p">{{ j.prompt }}</span><span class="chip {{ 'ok' if j.status=='done' else ('bad' if j.status=='failed' else 'warn') }}">{{ j.length_s }}s · {{ j.status }}</span></a>
+      {% else %}
+      <p class="desc">Nothing yet. Your first video will show up here.</p>
+      {% endfor %}
+    </div>
+  </section>
+</main>
+{% include '_alerts.html' %}
+<script>
+(function(){
+  var len=document.getElementById('len'),lv=document.getElementById('lenv'),use=document.getElementById('use'),f=document.getElementById('mk');
+  function res(){var r=f.querySelector('input[name=resolution]:checked');return r?+r.value:480}
+  function upd(){var n=(+len.value)*(res()===720?2:1);lv.textContent=len.value;use.textContent='This video uses '+n+' seconds'}
+  len.addEventListener('input',upd);f.addEventListener('change',upd);upd();
+  document.getElementById('qs').addEventListener('click',function(e){
+    var b=e.target.closest('button');if(!b)return;var t=document.getElementById('prompt');t.value=b.getAttribute('data-p');t.focus();
+  });
+})();
+</script>
+</body>
+</html>

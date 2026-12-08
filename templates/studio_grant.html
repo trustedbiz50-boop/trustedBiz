@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+{% include '_app_head.html' %}
+<title>Grant seconds | TrustedBiz</title>
+</head>
+<body class="app">
+{% include '_app_bar.html' %}
+<main class="shell">
+  <div class="page-title"><h1 class="ptitle">Grant video seconds</h1></div>
+  {% if msg %}<div class="banner"><span class="i">i</span><div>{{ msg }}</div></div>{% endif %}
+  <section class="panel"><header><h2>Add seconds to a user</h2></header>
+    <div class="sec"><form method="POST">
+      <div class="field"><input name="email" type="email" required placeholder="User email"></div>
+      <div class="field"><input name="seconds" type="number" required placeholder="Seconds, e.g. 60"></div>
+      <div class="field"><button class="btn solid" type="submit">Add</button></div>
+    </form></div></section>
+</main>
+{% include '_alerts.html' %}
+</body>
+</html>

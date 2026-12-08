@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+{% include '_app_head.html' %}
+<title>Video | TrustedBiz Studio</title>
+</head>
+<body class="app">
+{% include '_app_bar.html' %}
+<main class="shell">
+  <div class="crumbs"><a href="/studio">Video Studio</a><span>›</span><span>Video {{ job.id }}</span></div>
+  <div class="page-title"><h1 class="ptitle">{{ 'Your video' if job.status=='done' else ('Saved in demo mode' if job.status=='demo' else ('Something went wrong' if job.status=='failed' else 'Making your video')) }}</h1>{{ crest("deliver" if job.status=='done' else ("oops" if job.status=='failed' else "think"), size=140, cls="float-crest") }}</div>
+
+  {% if job.status == 'demo' %}
+  <div class="banner warn"><span class="i" style="color:var(--soon)">!</span><div>This is demo mode, so no video was made and no seconds were used. Your prompt is saved below and will be ready for the real engine.</div></div>
+  {% elif job.status == 'failed' %}
+  <div class="banner bad"><span class="i">!</span><div>The video could not be made, and your seconds were given back. {{ job.error or '' }}</div></div>
+  {% endif %}
+
+  <section class="panel">
+    <header><h2>Details</h2></header>
+    <div class="sec">
+      {% if job.status == 'done' and job.result_url %}
+      <video src="{{ job.result_url }}" controls playsinline style="width:100%;max-width:360px;background:#000"></video>
+      <p style="margin-top:12px"><a class="btn solid" href="{{ job.result_url }}" download>Download</a>
+      <a class="btn" href="https://wa.me/?text={{ job.result_url|urlencode }}" target="_blank" rel="noopener">Share on WhatsApp</a></p>
+      {% endif %}
+      <p class="desc"><span class="chip">{{ job.length_s }} seconds</span> <span class="chip">{{ job.resolution }}p</span> <span class="chip">{{ job.aspect }}</span> <span class="chip {{ 'ok' if job.charged else '' }}">{{ job.charged }} seconds used</span></p>
+      <p class="desc" style="white-space:pre-wrap;margin-top:12px">{{ job.prompt }}</p>
+      <p style="margin-top:16px"><a class="btn" href="/studio">Make another</a></p>
+    </div>
+  </section>
+</main>
+{% include '_alerts.html' %}
+</body>
+</html>
