@@ -79,6 +79,21 @@ def grant(uid, seconds):
         _x("INSERT INTO studio_wallet (user_id, seconds) VALUES (?, ?)", (uid, int(seconds)))
 
 
+def _read_form(form):
+    """Returns (prompt, length, res, error). Never raises."""
+    prompt = (form.get("prompt") or "").strip()
+    try:
+        length = int(form.get("length") or 10)
+        res = int(form.get("resolution") or 480)
+    except (TypeError, ValueError):
+        return prompt, 0, 0, f"Pick a length from {MIN_S} to {MAX_S} seconds."
+    if len(prompt) < 15 or len(prompt) > 1500:
+        return prompt, length, res, "Write your prompt in 15 to 1,500 characters. Tap a quick start if you're not sure."
+    if not (MIN_S <= length <= MAX_S) or res not in RES_MULT:
+        return prompt, length, res, f"Pick a length from {MIN_S} to {MAX_S} seconds."
+    return prompt, length, res, None
+
+
 def init_studio(app, deps):
     global _deps
     _deps = deps
@@ -93,42 +108,73 @@ def init_studio(app, deps):
         return dict(current_user=deps["get_current_user"](), paid_count=0, demo=is_demo(),
                     daisy_url=DAISY_URL, min_s=MIN_S, max_s=MAX_S, **kw)
 
-    @app.route("/studio")
+    def _back(msg=None, kind="error"):
+        if msg:
+            flash(msg, kind)
+        return redirect("/studio")
+
+    # A wrong-method visit (refresh, back button, pasted link) gets a friendly page, never a bare error.
+    @app.errorhandler(405)
+    def _method_not_allowed(e):
+        return render_template("405.html", current_user=deps["get_current_user"]()), 405
+
+    @app.route("/studio", methods=["GET", "POST"])
     @login_required
     def studio_home():
         uid = session["user_id"]
+        prefill = None
+        if request.method == "POST":                      # "Edit" from the review screen
+            p, l, r, _err = _read_form(request.form)
+            prefill = dict(prompt=p, length=l or 10, resolution=r or 480)
+        else:
+            rid = request.args.get("reuse", type=int)
+            if rid:
+                j = _q("SELECT * FROM studio_jobs WHERE id=? AND user_id=?", (rid, uid))
+                if j:
+                    prefill = dict(prompt=j["prompt"], length=j["length_s"], resolution=j["resolution"])
         jobs = [dict(j) for j in _qa("SELECT * FROM studio_jobs WHERE user_id=? ORDER BY id DESC LIMIT 12", (uid,))]
-        return render_template("studio.html", **_ctx(bal=balance(uid), jobs=jobs))
+        return render_template("studio.html", **_ctx(bal=balance(uid), jobs=jobs, prefill=prefill))
 
-    @app.route("/studio/make", methods=["POST"])
+    @app.route("/studio/review", methods=["GET", "POST"])
+    @login_required
+    def studio_review():
+        if request.method == "GET":
+            return redirect("/studio")
+        uid = session["user_id"]
+        prompt, length, res, err = _read_form(request.form)
+        if err:
+            return _back(err)
+        cost = cost_seconds(length, res)
+        bal = balance(uid)
+        draft = dict(id=0, prompt=prompt, length_s=length, resolution=res, aspect="9:16", status="draft",
+                     created_at="", result_url=None, charged=0)
+        short = (not is_demo()) and bal < cost
+        return render_template("studio_review.html", **_ctx(
+            job=draft, prompt=prompt, length=length, res=res, cost=cost, bal=bal,
+            after=(bal if is_demo() else bal - cost), short=short))
+
+    @app.route("/studio/make", methods=["GET", "POST"])
     @login_required
     def studio_make():
+        if request.method == "GET":
+            return redirect("/studio")
         uid = session["user_id"]
-        prompt = (request.form.get("prompt") or "").strip()
-        try:
-            length = int(request.form.get("length") or 10)
-            res = int(request.form.get("resolution") or 480)
-        except ValueError:
-            length, res = 0, 0
-        if len(prompt) < 15 or len(prompt) > 1500:
-            flash("Write your prompt in 15 to 1,500 characters. Tap a quick start if you're not sure.", "error")
-            return redirect("/studio")
-        if not (MIN_S <= length <= MAX_S) or res not in RES_MULT:
-            flash(f"Pick a length from {MIN_S} to {MAX_S} seconds.", "error")
-            return redirect("/studio")
+        prompt, length, res, err = _read_form(request.form)
+        if err:
+            return _back(err)
         cost = cost_seconds(length, res)
         name = provider_name()
         if not is_demo():
             if name not in _PROVIDERS:
-                flash("The video engine isn't connected yet. Please try again soon.", "error")
-                return redirect("/studio")
+                return _back("The video engine isn't connected yet. Please try again soon.")
             if balance(uid) < cost:
-                flash(f"This video needs {cost} seconds and you have {balance(uid)}. Ask on WhatsApp to top up.", "error")
-                return redirect("/studio")
+                return _back(f"This video needs {cost} seconds and you have {balance(uid)}. Ask on WhatsApp to top up.")
         jid = _deps["db_insert"](
             _deps["q"]("INSERT INTO studio_jobs (user_id, prompt, length_s, resolution, aspect, status, provider, charged) "
                        "VALUES (?,?,?,?,?,?,?,?)"),
             (uid, prompt, length, res, "9:16", "demo" if is_demo() else "queued", name, 0 if is_demo() else cost))
+        if not jid:
+            return _back("Something went wrong saving your video. Nothing was charged. Please try again.")
         if not is_demo():
             _x("UPDATE studio_wallet SET seconds = seconds - ? WHERE user_id=?", (cost, uid))
             try:
@@ -144,9 +190,16 @@ def init_studio(app, deps):
     def studio_job(jid):
         job = _q("SELECT * FROM studio_jobs WHERE id=? AND user_id=?", (jid, session["user_id"]))
         if not job:
-            flash("Video not found.", "error")
-            return redirect("/studio")
+            return _back("Video not found.")
         return render_template("studio_job.html", **_ctx(job=dict(job), bal=balance(session["user_id"])))
+
+    @app.route("/studio/job/<int:jid>/delete", methods=["GET", "POST"])
+    @login_required
+    def studio_delete(jid):
+        if request.method == "GET":
+            return redirect(f"/studio/job/{jid}")
+        _x("DELETE FROM studio_jobs WHERE id=? AND user_id=?", (jid, session["user_id"]))
+        return _back("Video deleted.", "success")
 
     @app.route("/admin/studio/grant", methods=["GET", "POST"])
     @admin_required
