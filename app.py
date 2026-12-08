@@ -236,6 +236,7 @@ from payments import payments_bp
 import hosting
 import integrations
 import console
+import studio
 import docs_site
 import mascot
 app.register_blueprint(payments_bp)
@@ -4906,6 +4907,8 @@ _console_deps = {
     "q": q, "db_fetchone": db_fetchone, "db_fetchall": db_fetchall, "db_execute": db_execute,
     "login_required": login_required, "get_current_user": get_current_user, "log_deploy_event": log_deploy_event,
     "ADMIN_WHATSAPP": ADMIN_WHATSAPP, "HOSTING_FEE_MONTHLY": HOSTING_FEE_MONTHLY, "HOSTING_FEE_YEARLY": HOSTING_FEE_YEARLY,
+    "USE_POSTGRES": USE_POSTGRES, "admin_required": admin_required, "db_insert": db_insert,
 }
 console.init_console(app, _console_deps)
 docs_site.init_docs(app, _console_deps)
+studio.init_studio(app, _console_deps)   # Video Studio (demo mode until a provider is registered)
