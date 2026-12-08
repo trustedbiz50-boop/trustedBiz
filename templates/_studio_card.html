@@ -1,0 +1,37 @@
+{# Video card. Usage: {% from '_studio_card.html' import card with context %}{{ card(job) }}  — job needs status, prompt, length_s, resolution, created_at, result_url #}
+{% macro card(j, link=True) %}
+{% set st = j.status %}
+{% set label = 'Ready' if st=='done' else ('Demo' if st=='demo' else ('Failed' if st=='failed' else ('Preview' if st=='draft' else 'Making'))) %}
+{% set cls = 'ok' if st=='done' else ('bad' if st=='failed' else ('accent' if st in ('queued','making') else 'warn')) %}
+{% set face = 'happy' if st=='done' else ('oops' if st=='failed' else ('deliver' if st=='demo' else 'think')) %}
+<article class="vcard">
+  {% if link and j.id %}<a class="vthumb" href="/studio/job/{{ j.id }}" aria-label="Open video {{ j.id }}">{% else %}<div class="vthumb">{% endif %}
+    {% if st=='done' and j.result_url %}<video src="{{ j.result_url }}#t=0.1" muted playsinline preload="metadata"></video>
+    {% else %}<span class="vface">{{ crest(face, size=84) }}</span>{% endif %}
+    <span class="chip {{ cls }} vbadge">{{ label }}</span>
+    <span class="vdur">{{ j.length_s }}s</span>
+  {% if link and j.id %}</a>{% else %}</div>{% endif %}
+  <div class="vbody">
+    <p class="vprompt">{{ j.prompt }}</p>
+    <p class="vmeta">{{ j.resolution }}p · 9:16{% if j.created_at %} · {{ (j.created_at|string)[:10] }}{% endif %}</p>
+    {% if link and j.id %}<a class="link vact" href="/studio?reuse={{ j.id }}">Make again</a>{% endif %}
+  </div>
+</article>
+{% endmacro %}
+{% macro card_css() %}
+<style>
+.vgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+@media(min-width:700px){.vgrid{grid-template-columns:repeat(4,1fr)}}
+.vcard{border:1px solid var(--line);background:var(--surface);display:flex;flex-direction:column;min-width:0}
+.vthumb{position:relative;display:flex;align-items:center;justify-content:center;aspect-ratio:9/16;overflow:hidden;background:color-mix(in srgb,var(--teal) 10%,var(--surface));color:var(--text);text-decoration:none}
+.vthumb video{width:100%;height:100%;object-fit:cover}
+.vface{opacity:.95}
+.vbadge{position:absolute;top:8px;left:8px;font-size:12px;padding:4px 8px}
+.vdur{position:absolute;right:8px;bottom:8px;font-family:var(--mono);font-size:12px;background:rgba(0,0,0,.6);color:#fff;padding:2px 6px}
+.vbody{padding:10px 12px 12px;display:flex;flex-direction:column;gap:4px}
+.vprompt{margin:0;font-size:13.5px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.vmeta{margin:0;font-size:12.5px;color:var(--dim)}
+.vact{font-size:13.5px;font-weight:600}
+.single{max-width:240px}
+</style>
+{% endmacro %}

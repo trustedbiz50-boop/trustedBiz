@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+{% include '_app_head.html' %}
+{% from '_studio_card.html' import card, card_css with context %}{{ card_css() }}
+<title>Review | TrustedBiz Studio</title>
+</head>
+<body class="app">
+{% include '_app_bar.html' %}
+<main class="shell">
+  <div class="crumbs"><a href="/studio">Video Studio</a><span>›</span><span>Review</span></div>
+  <div class="page-title"><h1 class="ptitle">Check before you make it</h1></div>
+  <p class="desc" style="color:var(--mid);max-width:60ch">This is what will be made. Nothing is used until you confirm.</p>
+
+  {% if demo %}<div class="banner warn"><span class="i" style="color:var(--soon)">!</span><div>Demo mode: confirming saves the prompt only. No video is made and nothing is charged.</div></div>{% endif %}
+  {% if short %}<div class="banner bad"><span class="i">!</span><div>You need {{ cost }} seconds and have {{ bal }}. Pick a shorter length or the 480p draft, or ask on WhatsApp to top up.</div></div>{% endif %}
+
+  <section class="panel">
+    <header><h2>Preview</h2></header>
+    <div class="sec">
+      <div class="single">{{ card(job, link=False) }}</div>
+      <p class="desc" style="white-space:pre-wrap;margin-top:14px">{{ prompt }}</p>
+      <p class="desc" style="margin-top:12px"><span class="chip">{{ length }} seconds</span> <span class="chip">{{ res }}p {{ 'final' if res==720 else 'draft' }}</span> <span class="chip accent">uses {{ cost }} seconds</span></p>
+      <p class="desc" style="font-family:var(--mono);font-size:14px">Balance {{ bal }} → after {{ after }}</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">
+        <form method="POST" action="/studio/make">
+          <input type="hidden" name="prompt" value="{{ prompt }}"><input type="hidden" name="length" value="{{ length }}"><input type="hidden" name="resolution" value="{{ res }}">
+          <button class="btn solid" type="submit" {{ 'disabled' if short else '' }}>Confirm and make</button>
+        </form>
+        <form method="POST" action="/studio">
+          <input type="hidden" name="prompt" value="{{ prompt }}"><input type="hidden" name="length" value="{{ length }}"><input type="hidden" name="resolution" value="{{ res }}">
+          <button class="btn" type="submit">Edit</button>
+        </form>
+      </div>
+    </div>
+  </section>
+</main>
+{% include '_alerts.html' %}
+</body>
+</html>

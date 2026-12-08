@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 {% include '_app_head.html' %}
+{% from '_studio_card.html' import card, card_css with context %}{{ card_css() }}
 <title>Video Studio | TrustedBiz</title>
 <style>
 .qs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
@@ -32,41 +33,38 @@
   <section class="panel">
     <header><h2>Your prompt</h2></header>
     <div class="sec">
-      <form method="POST" action="/studio/make" id="mk">
+      <form method="POST" action="/studio/review" id="mk">
         <div class="qs" id="qs">
           <button type="button" data-p="A vertical 9:16 product ad for [your product]. Slow camera push-in on the product on a clean table, soft warm light, gentle background blur, realistic motion. No floating objects, no warped hands or faces, no text on screen, no captions, no music.">Product ad</button>
           <button type="button" data-p="A vertical 9:16 sale promo for [your shop]. The product sits in the center, the camera circles it slowly, bright cheerful lighting, realistic motion. No warped hands or faces, no text on screen, no captions.">Sale promo</button>
           <button type="button" data-p="A vertical 9:16 grand opening video for [your business] in Uganda. A warm welcoming entrance, people smiling, natural daylight, smooth handheld feel. No warped faces, no text on screen, no captions, no music.">Opening</button>
           <button type="button" data-p="A vertical 9:16 close-up of fresh [food or drink] being served, steam rising, shallow depth of field, appetizing warm light, realistic motion. No floating objects, no text on screen, no captions.">Food</button>
         </div>
-        <textarea class="in typebar" name="prompt" id="prompt" maxlength="1500" required placeholder="Type or paste your prompt here. Tap a quick start above, or write it with Daisy or any assistant you like."></textarea>
+        <textarea class="in typebar" name="prompt" id="prompt" maxlength="1500" required placeholder="Type or paste your prompt here. Tap a quick start above, or write it with Daisy or any assistant you like.">{{ prefill.prompt if prefill else '' }}</textarea>
         <p class="note">Need help writing it? <a class="link" href="{{ daisy_url }}" target="_blank" rel="noopener">Open Daisy</a>, or paste a prompt from any AI assistant. Good prompts say what is on screen, how the camera moves, the light, and what to avoid.</p>
 
         <div class="row2">
           <div>
-            <label for="len"><b>Length:</b> <span id="lenv">10</span> seconds</label>
-            <input class="len" type="range" id="len" name="length" min="{{ min_s }}" max="{{ max_s }}" value="10" step="1">
+            <label for="len"><b>Length:</b> <span id="lenv">{{ prefill.length if prefill else 10 }}</span> seconds</label>
+            <input class="len" type="range" id="len" name="length" min="{{ min_s }}" max="{{ max_s }}" value="{{ prefill.length if prefill else 10 }}" step="1">
           </div>
           <div>
             <label><b>Quality</b></label>
-            <label class="opt"><input type="radio" name="resolution" value="480" checked> Draft 480p (cheapest, try this first)</label>
-            <label class="opt"><input type="radio" name="resolution" value="720"> Final 720p (uses 2x seconds)</label>
+            <label class="opt"><input type="radio" name="resolution" value="480" {{ '' if (prefill and prefill.resolution==720) else 'checked' }}> Draft 480p (cheapest, try this first)</label>
+            <label class="opt"><input type="radio" name="resolution" value="720" {{ 'checked' if (prefill and prefill.resolution==720) else '' }}> Final 720p (uses 2x seconds)</label>
           </div>
         </div>
         <p class="use" id="use">This video uses 10 seconds</p>
-        <div class="field"><button class="btn solid" type="submit">Make video</button></div>
+        <div class="field"><button class="btn solid" type="submit">Preview and make</button></div>
       </form>
     </div>
   </section>
 
   <section class="panel">
     <header><h2>Your videos</h2></header>
-    <div class="sec jobs">
-      {% for j in jobs %}
-      <a href="/studio/job/{{ j.id }}"><span class="p">{{ j.prompt }}</span><span class="chip {{ 'ok' if j.status=='done' else ('bad' if j.status=='failed' else 'warn') }}">{{ j.length_s }}s · {{ j.status }}</span></a>
-      {% else %}
-      <p class="desc">Nothing yet. Your first video will show up here.</p>
-      {% endfor %}
+    <div class="sec">
+      {% if jobs %}<div class="vgrid">{% for j in jobs %}{{ card(j) }}{% endfor %}</div>
+      {% else %}<p class="desc">Nothing yet. Your first video will appear here as a card.</p>{% endif %}
     </div>
   </section>
 </main>

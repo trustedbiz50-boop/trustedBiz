@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>That button needs a tap | TrustedBiz</title>
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--brand:#2b7a78;--bg:#fff7e6;--surface:#fff;--border:#d8e4e4;--text:#14302f;--mid:#46605f;--dim:#7b8f8c;--font:'DM Sans',sans-serif;--mono:'DM Mono',monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column;-webkit-font-smoothing:antialiased}
+a{text-decoration:none;color:inherit}
+header{padding:0 24px;height:60px;display:flex;justify-content:space-between;align-items:center}
+.logo{font-size:18px}.logo span{color:var(--brand)}
+.back{font-size:14px;font-weight:600;color:var(--mid)}
+.not-found{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px 20px 60px}
+.code{font-size:15px;color:var(--brand);letter-spacing:3px;margin-bottom:6px}
+h1{font-size:30px;margin-bottom:8px}
+p{color:var(--mid);font-size:15.5px;margin-bottom:26px;max-width:340px;line-height:1.55}
+.row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.btn{display:inline-flex;padding:12px 24px;font-size:15px}
+</style>
+{% include '_cartoon_legacy_css.html' %}
+</head>
+<body>
+<header><a href="/" class="logo">Trusted<span>Biz</span></a><a href="/" class="back">← Home</a></header>
+<main class="not-found">
+  {{ crest("lost", size=230, cls="float-crest") }}
+  <div class="code">ERROR 405</div>
+  <h1>That link needs a button, not a page</h1>
+  <p>You probably refreshed, pressed Back, or opened a form link directly. Nothing is broken and nothing was charged.</p>
+  <div class="row"><a href="/studio" class="btn">Open Video Studio</a><a href="/dashboard" class="btn alt">Dashboard</a><a href="/" class="btn alt">Home</a></div>
+</main>
+</body>
+</html>
